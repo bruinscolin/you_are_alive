@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALIVE 2007 — Light Programmer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #FFB800;
+    --cyan: #00EEFF;
+    --red: #FF2244;
+    --white: #FFFFFF;
+    --purple: #AA00FF;
+    --green: #00FF88;
+    --panel-bg: rgba(0,0,0,0.7);
+    --border: rgba(255,255,255,0.1);
+  }
+
+  body {
+    background: #000;
+    color: #fff;
+    font-family: 'Share Tech Mono', monospace;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Atmospheric background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 40% at 50% 100%, rgba(255,140,0,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 30% at 50% 85%, rgba(255,80,0,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Crowd silhouette */
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 120px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,60 Q10,40 20,55 Q30,70 40,50 Q50,30 60,55 Q70,75 80,45 Q90,20 100,50 Q110,75 120,40 Q130,10 140,50 Q150,80 160,45 Q170,15 180,55 Q190,80 200,40 Q210,5 220,50 Q230,80 240,45 Q250,15 260,55 Q270,85 280,40 Q290,5 300,55 Q310,90 320,45 Q330,10 340,55 Q350,90 360,50 Q370,15 380,55 Q390,85 400,45 Q410,10 420,55 Q430,90 440,50 Q450,15 460,55 Q470,85 480,40 Q490,5 500,55 Q510,90 520,50 Q530,15 540,55 Q550,90 560,50 Q570,15 580,55 Q590,85 600,45 Q610,10 620,50 Q630,85 640,45 Q650,10 660,55 Q670,90 680,50 Q690,15 700,55 Q710,90 720,50 Q730,15 740,55 Q750,85 760,45 Q770,10 780,55 Q790,90 800,50 Q810,15 820,55 Q830,85 840,40 Q850,5 860,55 Q870,90 880,50 Q890,15 900,55 Q910,85 920,45 Q930,10 940,55 Q950,90 960,50 Q970,15 980,55 Q990,85 1000,45 Q1010,10 1020,55 Q1030,90 1040,50 Q1050,15 1060,55 Q1070,85 1080,40 Q1090,5 1100,50 Q1110,80 1120,45 Q1130,15 1140,55 Q1150,85 1160,50 Q1170,20 1180,55 Q1190,80 1200,60 L1200,120 L0,120 Z' fill='%23111'/%3E%3C/svg%3E") no-repeat bottom;
+    background-size: 100% 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  header {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.4em;
+    color: rgba(255,255,255,0.25);
+    padding: 16px 0 0;
+    text-transform: uppercase;
+    z-index: 10;
+  }
+
+  /* Stage area */
+  #stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    padding: 10px;
+    position: relative;
+  }
+
+  #stage-svg-container {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0;
+    filter: drop-shadow(0 0 30px rgba(255,140,0,0.15));
+    transition: filter 0.3s;
+  }
+
+  #stage-svg-container svg {
+    overflow: visible;
+  }
+
+  /* All paths start dark */
+  #stage-svg-container path {
+    fill: rgba(255,255,255,0.03);
+    stroke: rgba(255,255,255,0.2);
+    stroke-width: 0.5;
+    cursor: pointer;
+    transition: fill 0.15s ease, filter 0.15s ease;
+  }
+
+  #stage-svg-container path:hover {
+    fill: rgba(255,255,255,0.15);
+    filter: drop-shadow(0 0 4px rgba(255,255,255,0.5));
+  }
+
+  #stage-svg-container path.lit {
+    filter: drop-shadow(0 0 6px var(--cell-color, #fff)) drop-shadow(0 0 12px var(--cell-color, #fff));
+  }
+
+  /* The side panels (Vector_1 and Vector_2) */
+  #left-wing path, #right-wing path {
+    fill: rgba(255,255,255,0.02);
+    cursor: default;
+  }
+  #left-wing path:hover, #right-wing path:hover {
+    fill: rgba(255,255,255,0.08);
+  }
+
+  /* Controls */
+  #controls {
+    z-index: 20;
+    width: 100%;
+    max-width: 900px;
+    padding: 0 20px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .control-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 20px;
+    width: 100%;
+    backdrop-filter: blur(10px);
+  }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+
+  /* Color swatches */
+  .swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 2px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.1s, box-shadow 0.1s;
+    position: relative;
+  }
+  .swatch:hover { transform: scale(1.15); }
+  .swatch.active {
+    border-color: #fff;
+    box-shadow: 0 0 8px currentColor;
+    transform: scale(1.1);
+  }
+
+  /* Custom color picker */
+  #custom-color {
+    width: 28px;
+    height: 28px;
+    border-radius: 2px;
+    border: 2px solid rgba(255,255,255,0.3);
+    cursor: pointer;
+    padding: 0;
+    background: none;
+  }
+  #custom-color::-webkit-color-swatch-wrapper { padding: 0; }
+  #custom-color::-webkit-color-swatch { border: none; border-radius: 1px; }
+
+  /* Divider */
+  .divider {
+    width: 1px;
+    height: 28px;
+    background: rgba(255,255,255,0.1);
+  }
+
+  /* Buttons */
+  .btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.7);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border-color: rgba(255,255,255,0.4);
+  }
+  .btn.danger:hover {
+    background: rgba(255,34,68,0.2);
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  /* Mode toggle */
+  .mode-btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: transparent;
+    color: rgba(255,255,255,0.4);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+  }
+  .mode-btn.active {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border-color: rgba(255,255,255,0.5);
+  }
+
+  /* Glow slider */
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 80px;
+    height: 2px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  /* Status */
+  #status {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.2);
+    text-align: center;
+  }
+
+  /* Glow animation for stage when painting */
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+</style>
+</head>
+<body>
+
+<header>Alive 2007 — Light Programmer</header>
+
+<div id="stage">
+  <div id="stage-svg-container">
+    <!-- Left wing -->
+    <svg id="left-wing" width="114" height="74" viewBox="0 0 114 74" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right:-2px; align-self:flex-end; margin-bottom:70px;">
+      <path d="M0.5 72.625V0.5H64.125L113 66.25L0.5 72.625Z" stroke="white"/>
+    </svg>
+
+    <!-- Main pyramid (left_stage) -->
+    <svg id="main-left" width="234" height="221" viewBox="0 0 234 221" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M84.0046 183.25H43.3005L63.652 148L84.0046 183.25Z"/>
+<path d="M126.44 183.25H85.7357L106.087 148L126.44 183.25Z"/>
+<path d="M105.222 220H64.5181L84.8697 184.75L105.222 220Z"/>
+<path d="M64.5188 147.5H105.223L84.8713 182.75L64.5188 147.5Z"/>
+<path d="M43.3011 184.25H84.0052L63.6537 219.5L43.3011 184.25Z"/>
+<path d="M85.7364 184.25H126.44L106.089 219.5L85.7364 184.25Z"/>
+<path d="M168.875 36.25H128.171L148.523 1L168.875 36.25Z"/>
+<path d="M211.31 36.25H170.606L190.958 1L211.31 36.25Z"/>
+<path d="M190.093 73H149.389L169.74 37.75L190.093 73Z"/>
+<path d="M149.389 0.5L190.093 0.5L169.742 35.75L149.389 0.5Z"/>
+<path d="M128.172 37.25L168.876 37.25L148.524 72.5L128.172 37.25Z"/>
+<path d="M170.607 37.25L211.311 37.25L190.959 72.5L170.607 37.25Z"/>
+<path d="M126.44 109.75H85.7357L106.087 74.5L126.44 109.75Z"/>
+<path d="M168.875 109.75H128.171L148.523 74.5L168.875 109.75Z"/>
+<path d="M147.657 146.5H106.953L127.305 111.25L147.657 146.5Z"/>
+<path d="M106.954 74H147.658L127.307 109.25L106.954 74Z"/>
+<path d="M85.7364 110.75H126.44L106.089 146L85.7364 110.75Z"/>
+<path d="M128.172 110.75H168.876L148.524 146L128.172 110.75Z"/>
+<path d="M41.5693 109.75H0.865234L21.2168 74.5L41.5693 109.75Z"/>
+<path d="M84.0046 109.75H43.3005L63.652 74.5L84.0046 109.75Z"/>
+<path d="M62.787 146.5H22.0829L42.4344 111.25L62.787 146.5Z"/>
+<path d="M22.0835 74H62.7876L42.4361 109.25L22.0835 74Z"/>
+<path d="M0.865906 110.75H41.57L21.2184 146L0.865906 110.75Z"/>
+<path d="M43.3011 110.75H84.0052L63.6537 146L43.3011 110.75Z"/>
+<path d="M84.0046 36.25H43.3005L63.652 1L84.0046 36.25Z"/>
+<path d="M126.44 36.25H85.7357L106.087 1L126.44 36.25Z"/>
+<path d="M105.222 73H64.5181L84.8697 37.75L105.222 73Z"/>
+<path d="M64.5188 0.5L105.223 0.5L84.8713 35.75L64.5188 0.5Z"/>
+<path d="M43.3011 37.25L84.0052 37.25L63.6537 72.5L43.3011 37.25Z"/>
+<path d="M85.7364 37.25L126.44 37.25L106.089 72.5L85.7364 37.25Z"/>
+<path d="M41.5693 183.25H0.865234L21.2168 148L41.5693 183.25Z"/>
+<path d="M62.787 220H22.0829L42.4344 184.75L62.787 220Z"/>
+<path d="M22.0835 147.5H62.7876L42.4361 182.75L22.0835 147.5Z"/>
+<path d="M0.865906 184.25H41.57L21.2184 219.5L0.865906 184.25Z"/>
+<path d="M41.5693 36.25H0.865234L21.2168 1L41.5693 36.25Z"/>
+<path d="M62.787 73H22.0829L42.4344 37.75L62.787 73Z"/>
+<path d="M22.0835 0.5L62.7876 0.5L42.4361 35.75L22.0835 0.5Z"/>
+<path d="M0.865906 37.25L41.57 37.25L21.2184 72.5L0.865906 37.25Z"/>
+<path d="M105.222 146.5H64.5181L84.8697 111.25L105.222 146.5Z"/>
+<path d="M64.5188 74H105.223L84.8713 109.25L64.5188 74Z"/>
+<path d="M147.657 73H106.953L127.305 37.75L147.657 73Z"/>
+<path d="M106.954 0.5L147.658 0.5L127.307 35.75L106.954 0.5Z"/>
+<path d="M106.954 147.5H147.658L127.307 182.75L106.954 147.5Z"/>
+<path d="M149.389 74H190.093L169.742 109.25L149.389 74Z"/>
+<path d="M191.824 0.5L232.529 0.5L212.177 35.75L191.824 0.5Z"/>
+    </svg>
+
+    <!-- Main pyramid (right_stage) -->
+    <svg id="main-right" width="234" height="221" viewBox="0 0 234 221" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M149.389 183.25H190.093L169.742 148L149.389 183.25Z"/>
+<path d="M106.954 183.25H147.658L127.307 148L106.954 183.25Z"/>
+<path d="M128.172 220H168.876L148.524 184.75L128.172 220Z"/>
+<path d="M168.875 147.5H128.171L148.523 182.75L168.875 147.5Z"/>
+<path d="M190.093 184.25H149.389L169.74 219.5L190.093 184.25Z"/>
+<path d="M147.657 184.25H106.953L127.305 219.5L147.657 184.25Z"/>
+<path d="M64.5188 36.25H105.223L84.8713 1L64.5188 36.25Z"/>
+<path d="M22.0835 36.25H62.7876L42.4361 1L22.0835 36.25Z"/>
+<path d="M43.3011 73H84.0052L63.6537 37.75L43.3011 73Z"/>
+<path d="M84.0046 0.5L43.3005 0.5L63.652 35.75L84.0046 0.5Z"/>
+<path d="M105.222 37.25L64.5181 37.25L84.8697 72.5L105.222 37.25Z"/>
+<path d="M62.787 37.25L22.0829 37.25L42.4344 72.5L62.787 37.25Z"/>
+<path d="M106.954 109.75H147.658L127.307 74.5L106.954 109.75Z"/>
+<path d="M64.5188 109.75H105.223L84.8713 74.5L64.5188 109.75Z"/>
+<path d="M85.7364 146.5H126.44L106.089 111.25L85.7364 146.5Z"/>
+<path d="M126.44 74H85.7357L106.087 109.25L126.44 74Z"/>
+<path d="M147.657 110.75H106.953L127.305 146L147.657 110.75Z"/>
+<path d="M105.222 110.75H64.5181L84.8697 146L105.222 110.75Z"/>
+<path d="M191.824 109.75H232.529L212.177 74.5L191.824 109.75Z"/>
+<path d="M149.389 109.75H190.093L169.742 74.5L149.389 109.75Z"/>
+<path d="M170.607 146.5H211.311L190.959 111.25L170.607 146.5Z"/>
+<path d="M211.31 74H170.606L190.958 109.25L211.31 74Z"/>
+<path d="M232.528 110.75H191.824L212.175 146L232.528 110.75Z"/>
+<path d="M190.093 110.75H149.389L169.74 146L190.093 110.75Z"/>
+<path d="M149.389 36.25H190.093L169.742 1L149.389 36.25Z"/>
+<path d="M106.954 36.25H147.658L127.307 1L106.954 36.25Z"/>
+<path d="M128.172 73H168.876L148.524 37.75L128.172 73Z"/>
+<path d="M168.875 0.5L128.171 0.5L148.523 35.75L168.875 0.5Z"/>
+<path d="M190.093 37.25L149.389 37.25L169.74 72.5L190.093 37.25Z"/>
+<path d="M147.657 37.25L106.953 37.25L127.305 72.5L147.657 37.25Z"/>
+<path d="M191.824 183.25H232.529L212.177 148L191.824 183.25Z"/>
+<path d="M170.607 220H211.311L190.959 184.75L170.607 220Z"/>
+<path d="M211.31 147.5H170.606L190.958 182.75L211.31 147.5Z"/>
+<path d="M232.528 184.25H191.824L212.175 219.5L232.528 184.25Z"/>
+<path d="M191.824 36.25H232.529L212.177 1L191.824 36.25Z"/>
+<path d="M170.607 73H211.311L190.959 37.75L170.607 73Z"/>
+<path d="M211.31 0.5L170.606 0.5L190.958 35.75L211.31 0.5Z"/>
+<path d="M232.528 37.25L191.824 37.25L212.175 72.5L232.528 37.25Z"/>
+<path d="M128.172 146.5H168.876L148.524 111.25L128.172 146.5Z"/>
+<path d="M168.875 74H128.171L148.523 109.25L168.875 74Z"/>
+<path d="M85.7364 73H126.44L106.089 37.75L85.7364 73Z"/>
+<path d="M126.44 0.5L85.7357 0.5L106.087 35.75L126.44 0.5Z"/>
+<path d="M126.44 147.5H85.7357L106.087 182.75L126.44 147.5Z"/>
+<path d="M84.0046 74H43.3005L63.652 109.25L84.0046 74Z"/>
+<path d="M41.5693 0.5L0.865234 0.5L21.2168 35.75L41.5693 0.5Z"/>
+    </svg>
+
+    <!-- Right wing -->
+    <svg id="right-wing" width="114" height="74" viewBox="0 0 114 74" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-left:-2px; align-self:flex-end; margin-bottom:70px;">
+      <path d="M113.455 72.625V0.5H49.83L0.955048 66.25L113.455 72.625Z" stroke="white"/>
+    </svg>
+  </div>
+</div>
+
+<div id="controls">
+  <div class="control-bar">
+    <span class="section-label">Color</span>
+
+    <!-- Preset swatches -->
+    <div class="swatch active" data-color="#FFB800" style="background:#FFB800;" title="Gold"></div>
+    <div class="swatch" data-color="#FFFFFF" style="background:#FFFFFF;" title="White"></div>
+    <div class="swatch" data-color="#00EEFF" style="background:#00EEFF;" title="Cyan"></div>
+    <div class="swatch" data-color="#FF2244" style="background:#FF2244;" title="Red"></div>
+    <div class="swatch" data-color="#AA00FF" style="background:#AA00FF;" title="Purple"></div>
+    <div class="swatch" data-color="#00FF88" style="background:#00FF88;" title="Green"></div>
+    <div class="swatch" data-color="#FF6600" style="background:#FF6600;" title="Orange"></div>
+    <input type="color" id="custom-color" value="#FFB800" title="Custom color">
+
+    <div class="divider"></div>
+
+    <span class="section-label">Mode</span>
+    <button class="mode-btn active" id="mode-paint">Paint</button>
+    <button class="mode-btn" id="mode-erase">Erase</button>
+
+    <div class="divider"></div>
+
+    <span class="section-label">Glow</span>
+    <div class="slider-wrap">
+      <input type="range" id="glow-slider" min="0" max="3" step="0.1" value="1.5">
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="btn" id="fill-all">Fill All</button>
+    <button class="btn danger" id="clear-all">Clear</button>
+  </div>
+
+  <div id="status">Click cells to paint · Drag to paint multiple · Use Fill All to apply to entire stage</div>
+</div>
+
+<script>
+  let selectedColor = '#FFB800';
+  let mode = 'paint'; // paint | erase
+  let isPainting = false;
+  let glowMult = 1.5;
+
+  // --- Color selection ---
+  document.querySelectorAll('.swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+      selectedColor = sw.dataset.color;
+      document.getElementById('custom-color').value = selectedColor;
+    });
+  });
+
+  document.getElementById('custom-color').addEventListener('input', e => {
+    selectedColor = e.target.value;
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  });
+
+  // --- Mode ---
+  document.getElementById('mode-paint').addEventListener('click', () => {
+    mode = 'paint';
+    document.getElementById('mode-paint').classList.add('active');
+    document.getElementById('mode-erase').classList.remove('active');
+  });
+  document.getElementById('mode-erase').addEventListener('click', () => {
+    mode = 'erase';
+    document.getElementById('mode-erase').classList.add('active');
+    document.getElementById('mode-paint').classList.remove('active');
+  });
+
+  // --- Glow slider ---
+  document.getElementById('glow-slider').addEventListener('input', e => {
+    glowMult = parseFloat(e.target.value);
+    // Re-apply glow to all lit cells
+    document.querySelectorAll('path.lit').forEach(p => applyGlow(p, p._color));
+  });
+
+  // --- Apply color to a path ---
+  function applyGlow(path, color) {
+    const g = glowMult;
+    path.style.filter = `drop-shadow(0 0 ${4*g}px ${color}) drop-shadow(0 0 ${10*g}px ${color})`;
+  }
+
+  function paintCell(path) {
+    if (mode === 'erase') {
+      path.classList.remove('lit');
+      path.style.fill = 'rgba(255,255,255,0.03)';
+      path.style.filter = '';
+      path._color = null;
+    } else {
+      path.classList.add('lit');
+      path._color = selectedColor;
+      path.style.fill = selectedColor + '55'; // semi-transparent fill
+      applyGlow(path, selectedColor);
+    }
+  }
+
+  // --- Attach events to all paintable paths ---
+  function initPaths() {
+    const paintableSVGs = ['main-left', 'main-right'];
+    paintableSVGs.forEach(id => {
+      document.getElementById(id).querySelectorAll('path').forEach(path => {
+        path.addEventListener('mousedown', e => {
+          e.preventDefault();
+          isPainting = true;
+          paintCell(path);
+        });
+        path.addEventListener('mouseenter', e => {
+          if (isPainting) paintCell(path);
+        });
+      });
+    });
+
+    // Wing paths: clickable but subtle
+    ['left-wing', 'right-wing'].forEach(id => {
+      document.getElementById(id).querySelectorAll('path').forEach(path => {
+        path.addEventListener('mousedown', e => {
+          e.preventDefault();
+          isPainting = true;
+          paintCell(path);
+        });
+        path.addEventListener('mouseenter', () => {
+          if (isPainting) paintCell(path);
+        });
+      });
+    });
+  }
+
+  document.addEventListener('mouseup', () => { isPainting = false; });
+  document.addEventListener('mouseleave', () => { isPainting = false; });
+
+  // --- Fill All ---
+  document.getElementById('fill-all').addEventListener('click', () => {
+    document.querySelectorAll('#stage-svg-container path').forEach(path => {
+      path.classList.add('lit');
+      path._color = selectedColor;
+      path.style.fill = selectedColor + '55';
+      applyGlow(path, selectedColor);
+    });
+  });
+
+  // --- Clear All ---
+  document.getElementById('clear-all').addEventListener('click', () => {
+    document.querySelectorAll('#stage-svg-container path').forEach(path => {
+      path.classList.remove('lit');
+      path.style.fill = 'rgba(255,255,255,0.03)';
+      path.style.filter = '';
+      path._color = null;
+    });
+  });
+
+  // --- Scale stage to fit nicely ---
+  function scaleStage() {
+    const container = document.getElementById('stage-svg-container');
+    const stageArea = document.getElementById('stage');
+    const availW = stageArea.clientWidth * 0.92;
+    const availH = stageArea.clientHeight * 0.92;
+    const naturalW = 114 + 234 + 234 + 114; // approx total width
+    const naturalH = 221;
+    const scale = Math.min(availW / naturalW, availH / naturalH, 3);
+    container.style.transform = `scale(${scale})`;
+    container.style.transformOrigin = 'center bottom';
+  }
+
+  window.addEventListener('resize', scaleStage);
+  scaleStage();
+  initPaths();
+</script>
+</body>
+</html>
